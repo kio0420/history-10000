@@ -12,9 +12,13 @@ pub mod calendar;
 pub mod fx;
 pub mod hash;
 pub mod params;
+mod rebellion;
+pub mod record;
 pub mod rng;
+pub mod rule;
 pub mod state;
 pub mod step;
+mod war;
 pub mod world;
 
 pub use fx::Fx;
@@ -24,7 +28,7 @@ pub use step::Sim;
 pub use world::World;
 
 /// 任何會改變模擬結果的修改都必須提升此版本。
-pub const MODEL_VERSION: &str = "0.1.0";
+pub const MODEL_VERSION: &str = "0.2.0";
 
 /// 輸入資料有問題時的說明。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

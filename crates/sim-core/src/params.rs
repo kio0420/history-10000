@@ -35,6 +35,16 @@ macro_rules! params {
                 })
             }
 
+            /// 限制在 0 到 1000，讓任何輸入都不會溢位。合理範圍由 pipeline 檢查。
+            pub fn clamped(&self) -> Params {
+                Params { $($name: self.$name.clamp(Fx::ZERO, Fx::from_int(1000))),* }
+            }
+
+            /// 依宣告順序由函式產生每個係數，供測試使用。
+            pub fn from_fn(mut f: impl FnMut(&'static str) -> Fx) -> Params {
+                Params { $($name: f(stringify!($name))),* }
+            }
+
             /// 與檔案內排列順序無關的雜湊，用來標記實驗使用的參數。
             pub fn hash(&self) -> u64 {
                 let mut h = Hasher::default();
@@ -52,4 +62,42 @@ params! {
     growth_rate,
     succession_base,
     succession_per_year,
+    succession_shock,
+    legitimacy_rate,
+    travel_burden,
+    cultural_distance,
+    conquest_penalty,
+    conquest_memory,
+    loyalty_rate,
+    tax_rate,
+    upkeep_rate,
+    court_rate,
+    crisis_shock,
+    mobilization,
+    campaign_cost,
+    aggression,
+    caution,
+    supply_burden,
+    local_resistance,
+    defense_hills,
+    defense_mountain,
+    defense_desert,
+    casualty_rate,
+    devastation,
+    failed_attack_shock,
+    lost_land_shock,
+    capital_shock,
+    cohesion_gain,
+    cohesion_decay,
+    rebellion_food,
+    rebellion_tax,
+    rebellion_control,
+    rebellion_identity,
+    rebellion_legitimacy,
+    rebellion_garrison,
+    rebellion_threshold,
+    rebellion_rate,
+    rebellion_join,
+    founding_cohesion,
+    founding_variation,
 }

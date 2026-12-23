@@ -2,12 +2,13 @@
 
 use alloc::vec::Vec;
 
-use crate::state::{Government, NO_POLITY, Polities, Regions, Status, Subsistence};
+use crate::state::{Government, NO_POLITY, Polity, Regions, Status, Subsistence, UNREACHABLE};
 use crate::{Fx, LoadError, State, bytes::Reader};
 
 /// 起始勢力的 key 與地區 id 的上限，見 docs/DECISIONS.md 的 D03。
 const MAX_START_KEY: u32 = 1 << 31;
 const MAX_REGION_ID: u32 = 1 << 20;
+const MAX_START_TREASURY: i64 = 1 << 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -114,6 +115,9 @@ impl World {
             regions.harvest.push(Fx::ONE);
             regions.identity.push(r.u16()?);
             regions.loyalty.push(share(r.i64()?)?);
+            regions.distance.push(UNREACHABLE);
+            regions.control.push(Fx::ZERO);
+            regions.conquest.push(Fx::ZERO);
             controller_keys.push(r.u32()?);
         }
 
@@ -152,37 +156,42 @@ impl World {
             .collect();
         let edges = raw_edges.into_iter().map(|(_, e)| e).collect();
 
-        let mut p = Polities::default();
+        let mut polities: Vec<Polity> = Vec::new();
         for _ in 0..polity_count {
             let key = r.u32()?;
-            if key >= MAX_START_KEY || p.key.last().is_some_and(|last| *last >= key) {
+            if key >= MAX_START_KEY || polities.last().is_some_and(|p| p.key >= key) {
                 return Err(LoadError("勢力 key 必須遞增且小於 2^31"));
             }
-            p.key.push(key);
-            p.status.push(Status::Active);
-            p.capital.push(r.u32()?);
-            p.government.push(match r.u8()? {
-                0 => Government::CityState,
-                1 => Government::Kingdom,
-                2 => Government::Empire,
-                3 => Government::TribalLeague,
-                _ => return Err(LoadError("不認識的政體")),
+            polities.push(Polity {
+                key,
+                status: Status::Active,
+                capital: r.u32()?,
+                government: match r.u8()? {
+                    0 => Government::CityState,
+                    1 => Government::Kingdom,
+                    2 => Government::Empire,
+                    3 => Government::TribalLeague,
+                    _ => return Err(LoadError("不認識的政體")),
+                },
+                subsistence: match r.u8()? {
+                    0 => Subsistence::Farming,
+                    1 => Subsistence::Nomadic,
+                    2 => Subsistence::Mixed,
+                    _ => return Err(LoadError("不認識的生計型態")),
+                },
+                cohesion: share(r.i64()?)?,
+                legitimacy: share(r.i64()?)?,
+                admin_capacity: positive(r.i64()?)?,
+                military_org: positive(r.i64()?)?,
+                ruler_skill: share(r.i64()?)?,
+                treasury: match r.i64()? {
+                    v @ 0..MAX_START_TREASURY => v,
+                    _ => return Err(LoadError("起始財政必須介於 0 與 2^50")),
+                },
+                reign_years: 0,
+                parent: NO_POLITY,
+                founded_tick: 0,
             });
-            p.subsistence.push(match r.u8()? {
-                0 => Subsistence::Farming,
-                1 => Subsistence::Nomadic,
-                2 => Subsistence::Mixed,
-                _ => return Err(LoadError("不認識的生計型態")),
-            });
-            p.cohesion.push(share(r.i64()?)?);
-            p.legitimacy.push(share(r.i64()?)?);
-            p.admin_capacity.push(positive(r.i64()?)?);
-            p.military_org.push(positive(r.i64()?)?);
-            p.ruler_skill.push(share(r.i64()?)?);
-            p.treasury.push(r.i64()?);
-            p.reign_years.push(0);
-            p.parent.push(NO_POLITY);
-            p.founded_tick.push(0);
         }
         r.finish()?;
 
@@ -190,25 +199,31 @@ impl World {
             regions.controller.push(if key == NO_POLITY {
                 NO_POLITY
             } else {
-                p.key
-                    .binary_search(&key)
+                polities
+                    .binary_search_by_key(&key, |p| p.key)
                     .map_err(|_| LoadError("地區的控制者不存在"))? as u32
             });
         }
         let start = State {
             tick: 0,
             regions,
-            polities: p,
+            polities,
+            fallen: Vec::new(),
         };
         start.check()?;
-        Ok(World {
+        let mut world = World {
             start_year,
             zones,
             sites,
             edge_start,
             edges,
             start,
-        })
+        };
+        let mut start = world.start.clone();
+        let everyone = alloc::vec![true; start.polities.len()];
+        crate::rule::refresh_distance(&world, &mut start, &everyone);
+        world.start = start;
+        Ok(world)
     }
 }
 

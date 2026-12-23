@@ -2,7 +2,7 @@
 
 從公元前 500 年的地形與勢力出發，讓世界自己發展一萬次。完整規格見 [SPEC.md](SPEC.md)。
 
-**目前進度**：T01、T03、T04。只有 100 個地區的虛構世界，沒有戰爭、叛亂或真實歷史資料，任何結果都不代表歷史。
+**目前進度**：T01、T03、T04、T05。只有 100 個地區的虛構世界，沒有真實歷史資料，任何結果都不代表歷史。
 
 ## 執行
 
@@ -18,6 +18,12 @@
 npm --prefix apps/web run dev
 ```
 
+印出一個世界的重大事件：
+
+```bash
+./target/release/sim-cli history --seed 1
+```
+
 量測單一世界耗時：
 
 ```bash
@@ -28,4 +34,5 @@ npm --prefix apps/web run dev
 
 - [設計決策](docs/DECISIONS.md)
 - [模型](docs/MODEL.md)
+- [各機制的對照實驗](experiments/t05-ablation.md)
 - [校準紀錄](docs/CALIBRATION.md)
