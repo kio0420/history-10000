@@ -63,6 +63,10 @@ impl<'w> Sim<'w> {
         self.state
     }
 
+    pub fn into_parts(self) -> (State, YearRecord) {
+        (self.state, self.record)
+    }
+
     /// 下一次 `step` 要模擬的年份。
     pub fn year(&self) -> i32 {
         calendar::year_of(self.world.start_year, self.state.tick)
