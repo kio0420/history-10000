@@ -1,5 +1,5 @@
 // 比對原生版與 WASM 版每一年的狀態雜湊。
-// 用法：node pipeline/compare_wasm.mjs [種子…]
+// 用法：node pipeline/compare_wasm.mjs [--world 檔案] [種子…]
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,13 +15,14 @@ function load(path, accept) {
   new Uint8Array(sim.memory.buffer, at, bytes.length).set(bytes);
   if (!accept()) throw new Error(`WASM 不接受 ${path}`);
 }
-load("data/toy/world.bin", sim.load_world);
+const seeds = process.argv.slice(2);
+const world = seeds[0] === "--world" ? seeds.splice(0, 2)[1] : "data/toy/world.bin";
+load(world, sim.load_world);
 load("data/params.bin", sim.load_params);
 
-const seeds = process.argv.slice(2);
 if (!seeds.length) seeds.push("0", "1", "2", "42", "4294967296", "18446744073709551615");
 for (const seed of seeds) {
-  const native = execFileSync(`${root}/target/release/sim-cli`, ["hashes", "--seed", seed], {
+  const native = execFileSync(`${root}/target/release/sim-cli`, ["hashes", "--world", world, "--seed", seed], {
     cwd: root,
     encoding: "utf8",
   })
@@ -40,9 +41,10 @@ for (const seed of seeds) {
   }
   console.log(`種子 ${seed}：1000 年全部相同`);
 }
+const runs = 5;
 const begin = performance.now();
-for (let i = 0; i < 20; i++) {
+for (let i = 0; i < runs; i++) {
   sim.start(1n);
   for (let y = 0; y < 1000; y++) sim.step();
 }
-console.log(`WASM 單一世界平均 ${((performance.now() - begin) / 20).toFixed(1)} ms`);
+console.log(`WASM 單一世界平均 ${((performance.now() - begin) / runs).toFixed(1)} ms`);
