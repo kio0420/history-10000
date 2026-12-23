@@ -1,0 +1,137 @@
+{
+  "checked": "2026-12-23",
+  "sources": [
+    {
+      "id": "hyde-3.3",
+      "title": "HYDE 3.3 人口與農地（基準情境，NetCDF 鏡像）",
+      "version": "3.3",
+      "licence": "CC-BY-4.0",
+      "redistribute": true,
+      "doi": "10.24416/UU01-94FNH0",
+      "mirror_doi": "10.5281/zenodo.23208896",
+      "homepage": "https://public.yoda.uu.nl/geo/UU01/94FNH0.html",
+      "attribution": "Klein Goldewijk, K., Beusen, A., Doelman, J., Stehfest, E. (2017). Anthropogenic land use estimates for the Holocene – HYDE 3.2. Earth Syst. Sci. Data 9, 927–953. HYDE 3.3 dataset, Utrecht University.",
+      "files": [
+        {
+          "file": "population.nc",
+          "url": "https://zenodo.org/api/records/23208896/files/population.nc/content",
+          "bytes": 660075324,
+          "sha256": "94b84854a879ae09caa935cdc72b1d366aa84c20b6f48104468cb76a3850d2d3"
+        },
+        {
+          "file": "cropland.nc",
+          "url": "https://zenodo.org/api/records/23208896/files/cropland.nc/content",
+          "bytes": 448144261,
+          "sha256": "b674015c90c9c297efbe1ba39e4f8f1b72ce706169f9928e14420983834add86"
+        }
+      ]
+    },
+    {
+      "id": "etopo-2022",
+      "title": "ETOPO 2022 全球地形（60 角秒，冰面高程）",
+      "version": "2022 v1",
+      "licence": "CC0-1.0",
+      "redistribute": true,
+      "doi": "10.25921/fd45-gt74",
+      "homepage": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+      "attribution": "NOAA National Centers for Environmental Information (2022). ETOPO 2022 15 Arc-Second Global Relief Model. https://doi.org/10.25921/fd45-gt74",
+      "files": [
+        {
+          "file": "ETOPO_2022_v1_60s_N90W180_surface.tif",
+          "url": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif",
+          "bytes": 465969062,
+          "sha256": "9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e"
+        }
+      ]
+    },
+    {
+      "id": "natural-earth",
+      "title": "Natural Earth 陸地、湖泊與河川",
+      "version": "陸地 10m 5.1.1、50m 4.1.0；湖泊與河川 5.0.0",
+      "licence": "public-domain",
+      "redistribute": true,
+      "homepage": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "attribution": "Made with Natural Earth.",
+      "files": [
+        {
+          "file": "ne_10m_land.zip",
+          "url": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip",
+          "bytes": 3269070,
+          "sha256": "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
+        },
+        {
+          "file": "ne_10m_lakes.zip",
+          "url": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_lakes.zip",
+          "bytes": 2349685,
+          "sha256": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a"
+        },
+        {
+          "file": "ne_10m_rivers_lake_centerlines.zip",
+          "url": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_rivers_lake_centerlines.zip",
+          "bytes": 2079507,
+          "sha256": "ded71b01870855ccfe19b51f2ec14c9bb48fae23c0e9f3c11974d426433b5c38"
+        },
+        {
+          "file": "ne_50m_land.zip",
+          "url": "https://naciscdn.org/naturalearth/50m/physical/ne_50m_land.zip",
+          "bytes": 457183,
+          "sha256": "0b8e670cf80dce9cbebe2a193bc44ba5602758c22e1fa603980553646d7ff162"
+        }
+      ]
+    },
+    {
+      "id": "cliopatria",
+      "title": "Cliopatria 歷代政權疆域",
+      "version": "0.2.2",
+      "licence": "CC-BY-4.0",
+      "redistribute": true,
+      "doi": "10.5281/zenodo.24518977",
+      "homepage": "https://github.com/Seshat-Global-History-Databank/cliopatria",
+      "attribution": "Seshat Global History Databank, Cliopatria v0.2.2. https://doi.org/10.5281/zenodo.24518977；說明論文 https://doi.org/10.1038/s41597-025-04516-9",
+      "files": [
+        {
+          "file": "cliopatria-v0.2.2.zip",
+          "url": "https://zenodo.org/api/records/24518977/files/Seshat-Global-History-Databank/cliopatria-v0.2.2.zip/content",
+          "bytes": 299979890,
+          "sha256": "5bd7db6df02f142818cfe9cf8ed92f30ba4331b43c178cfd963c96822e607c44"
+        }
+      ]
+    },
+    {
+      "id": "climate-europe",
+      "title": "中歐 2500 年夏季降水與氣溫（樹輪）",
+      "version": "2011",
+      "licence": "unstated",
+      "redistribute": false,
+      "doi": "10.1126/science.1197175",
+      "homepage": "https://www.ncei.noaa.gov/access/paleo-search/study/10394",
+      "attribution": "Büntgen, U. et al. (2011). 2500 Years of European Climate Variability and Human Susceptibility. Science 331, 578–583. NOAA/WDS Paleoclimatology.",
+      "files": [
+        {
+          "file": "buentgen2011europe.txt",
+          "url": "https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/europe/buentgen2011europe.txt",
+          "bytes": 1111080,
+          "sha256": "fa46bb988bc5a827e9c6327334927d12abd3209ae6112364d6e329d4e1a0ce28"
+        }
+      ]
+    },
+    {
+      "id": "climate-ne-tibet",
+      "title": "青藏高原東北部 3500 年年降水（樹輪）",
+      "version": "2014",
+      "licence": "unstated",
+      "redistribute": false,
+      "doi": "10.25921/z1b1-2e76",
+      "homepage": "https://www.ncei.noaa.gov/access/paleo-search/study/16034",
+      "attribution": "Yang, B. et al. (2014). NOAA/WDS Paleoclimatology - Northeastern Tibetan Plateau 3500 Year Annual Precipitation Reconstruction. https://doi.org/10.25921/z1b1-2e76",
+      "files": [
+        {
+          "file": "ne-tibet2014precip.txt",
+          "url": "https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/asia/china/ne-tibet2014precip.txt",
+          "bytes": 343469,
+          "sha256": "ca67811003d9e9cddf028b6a665736d41296061595d84bf2ccf24f8bd0407968"
+        }
+      ]
+    }
+  ]
+}

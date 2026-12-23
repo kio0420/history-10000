@@ -32,6 +32,7 @@ npm --prefix apps/web run dev
 
 ## 文件
 
+- [資料來源與授權](docs/DATA_SOURCES.md)
 - [設計決策](docs/DECISIONS.md)
 - [模型](docs/MODEL.md)
 - [各機制的對照實驗](experiments/t05-ablation.md)
