@@ -1,0 +1,6 @@
+/target
+node_modules
+dist
+apps/web/public/sim
+/out
+__pycache__

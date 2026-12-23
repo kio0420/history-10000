@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light dark;
+  font: 1rem/1.7 system-ui, "Noto Sans TC", sans-serif;
+  --good: light-dark(#1a6b3c, #7fd6a2);
+  --bad: light-dark(#a3271f, #ff9b90);
+}
+main {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.3;
+  margin: 0;
+}
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 2rem 0;
+}
+input {
+  font: inherit;
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+}
+input[aria-invalid="true"] {
+  outline: 2px solid var(--bad);
+}
+button {
+  font: inherit;
+  padding: 0.4rem 1rem;
+}
+small {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+dt {
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+dd {
+  margin: 0 0 0.9rem;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}

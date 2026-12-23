@@ -1,0 +1,38 @@
+# 所有模型係數。數值全部是 assumed：為玩具世界選的起點，沒有文獻依據。
+# pipeline/bake_params.py 會檢查 value 是否落在 min 與 max 之間。
+
+[harvest_persistence]
+value = 0.3
+min = 0.0
+max = 0.8
+about = "去年的收成偏差有多少延續到今年"
+
+[harvest_zone_shock]
+value = 0.15
+min = 0.0
+max = 0.4
+about = "同一氣候帶共同承受的收成衝擊，最大幅度"
+
+[harvest_local_shock]
+value = 0.10
+min = 0.0
+max = 0.4
+about = "單一地區的收成衝擊，最大幅度"
+
+[growth_rate]
+value = 0.01
+min = 0.002
+max = 0.03
+about = "人口遠低於承載量時的年成長率"
+
+[succession_base]
+value = 0.02
+min = 0.0
+max = 0.1
+about = "統治者即位第一年的更替機率"
+
+[succession_per_year]
+value = 0.002
+min = 0.0
+max = 0.02
+about = "每多在位一年，更替機率增加多少"
