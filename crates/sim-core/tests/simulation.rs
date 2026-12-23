@@ -1,5 +1,9 @@
+use std::collections::BTreeMap;
+
+use sim_core::record::{Event, TransferReason};
 use sim_core::rng::{Subsystem, draw};
-use sim_core::state::Status;
+use sim_core::rule::refresh_distance;
+use sim_core::state::{NO_POLITY, Polity, State};
 use sim_core::{Fx, MODEL_VERSION, Params, Sim, World};
 
 const WORLD: &[u8] = include_bytes!("../../../data/toy/world.bin");
@@ -19,6 +23,25 @@ fn params() -> Params {
     Params::from_bytes(PARAMS).unwrap()
 }
 
+/// 沒有戰爭與叛亂，各地互不影響。
+fn peaceful() -> Params {
+    Params {
+        aggression: Fx::ZERO,
+        rebellion_rate: Fx::ZERO,
+        ..params()
+    }
+}
+
+/// 各地區控制者的 `key`，與勢力在陣列中的位置無關。
+fn owners(state: &State) -> Vec<u32> {
+    let c = &state.regions.controller;
+    c.iter().map(|c| state.key_of(*c)).collect()
+}
+
+fn by_key(state: &State) -> BTreeMap<u32, &Polity> {
+    state.polities.iter().map(|p| (p.key, p)).collect()
+}
+
 fn run(world: &World, params: Params, seed: u64, years: u32) -> Vec<u64> {
     let mut sim = Sim::new(world, params, seed);
     (0..years)
@@ -33,7 +56,7 @@ fn run(world: &World, params: Params, seed: u64, years: u32) -> Vec<u64> {
 fn toy_world_has_expected_shape() {
     let w = world();
     assert_eq!(w.sites.len(), 100);
-    assert_eq!(w.start().polities.key.len(), 5);
+    assert_eq!(w.start().polities.len(), 5);
     assert!((0..100).all(|i| !w.edges(i).is_empty()));
 
     let mut seen = [false; 100];
@@ -100,71 +123,227 @@ fn pausing_and_resuming_changes_nothing() {
     assert_eq!(sim.state().hash(), whole[599]);
 }
 
-/// 改動一個地區的人口，其他地區與所有勢力必須完全不受影響。
-/// 加入戰爭與遷徙（T05）後影響會合理擴散，屆時改為只檢查尚未被波及的地區。
+/// 改動一個地區的人口：每年的收成抽籤不變，且第一年只有鄰近的勢力可能受影響。
 #[test]
 fn remote_change_does_not_shift_randomness() {
     let mut data = WORLD.to_vec();
     let at = HEADER + 99 * REGION + POPULATION;
     let old = u32::from_le_bytes(data[at..at + 4].try_into().unwrap());
     data[at..at + 4].copy_from_slice(&(old + 1000).to_le_bytes());
+    let (wa, wb) = (world(), World::from_bytes(&data).unwrap());
 
-    let (a, b) = (world(), World::from_bytes(&data).unwrap());
-    let (mut a, mut b) = (Sim::new(&a, params(), 5), Sim::new(&b, params(), 5));
-    assert_ne!(a.state().hash(), b.state().hash());
+    let start = wa.start();
+    let mut near = vec![start.regions.controller[99]];
+    near.extend(
+        wa.edges(99)
+            .iter()
+            .map(|e| start.regions.controller[e.to as usize]),
+    );
+    for seed in 0..50 {
+        let (mut a, mut b) = (Sim::new(&wa, params(), seed), Sim::new(&wb, params(), seed));
+        a.step();
+        b.step();
+        for i in 0..5 {
+            if !near.contains(&i) {
+                let key = start.key_of(i);
+                assert_eq!(by_key(a.state()).get(&key), by_key(b.state()).get(&key));
+            }
+        }
+        for _ in 1..200 {
+            a.step();
+            b.step();
+            assert_eq!(a.state().regions.harvest, b.state().regions.harvest);
+        }
+    }
+
+    // 沒有戰爭與叛亂時，影響永遠不會離開該地區
+    let (mut a, mut b) = (Sim::new(&wa, peaceful(), 5), Sim::new(&wb, peaceful(), 5));
     for _ in 0..200 {
         a.step();
         b.step();
-        let (sa, sb) = (a.state(), b.state());
-        assert_eq!(sa.regions.harvest, sb.regions.harvest);
-        assert_eq!(sa.regions.population[..99], sb.regions.population[..99]);
-        assert_eq!(sa.polities, sb.polities);
+        let (ra, rb) = (&a.state().regions, &b.state().regions);
+        assert_eq!(ra.population[..99], rb.population[..99]);
+        assert_ne!(ra.population[99], rb.population[99]);
     }
-    assert_ne!(
-        a.state().regions.population[99],
-        b.state().regions.population[99]
-    );
 }
 
-/// 亂數跟著勢力的 key，不跟著陣列位置，所以少了一國不會影響別國。
+/// 亂數跟著勢力的 key，不跟著陣列位置，所以少了一國不會改變別國的統治者。
 #[test]
 fn removing_a_polity_keeps_other_rulers() {
     let w = world();
-    let full = w.start().clone();
-    let mut fewer = full.clone();
-    for c in &mut fewer.regions.controller {
-        *c = match *c {
-            sim_core::state::NO_POLITY | 0 => sim_core::state::NO_POLITY,
-            i => i - 1,
-        };
+    let mut fewer = w.start().clone();
+    fewer.polities.remove(0);
+    for i in 0..fewer.regions.controller.len() {
+        let c = &mut fewer.regions.controller[i];
+        match *c {
+            NO_POLITY => {}
+            0 => {
+                *c = NO_POLITY;
+                fewer.regions.distance[i] = sim_core::state::UNREACHABLE;
+            }
+            _ => *c -= 1,
+        }
     }
-    let p = &mut fewer.polities;
-    p.key.remove(0);
-    p.status.remove(0);
-    p.capital.remove(0);
-    p.government.remove(0);
-    p.subsistence.remove(0);
-    p.cohesion.remove(0);
-    p.legitimacy.remove(0);
-    p.admin_capacity.remove(0);
-    p.military_org.remove(0);
-    p.ruler_skill.remove(0);
-    p.treasury.remove(0);
-    p.reign_years.remove(0);
-    p.parent.remove(0);
-    p.founded_tick.remove(0);
     fewer.check().unwrap();
 
-    let mut a = Sim::resume(&w, params(), 11, full);
-    let mut b = Sim::resume(&w, params(), 11, fewer);
+    let mut a = Sim::new(&w, peaceful(), 11);
+    let mut b = Sim::resume(&w, peaceful(), 11, fewer);
     for _ in 0..500 {
         a.step();
         b.step();
-        let (pa, pb) = (&a.state().polities, &b.state().polities);
-        assert_eq!(pa.ruler_skill[1..], pb.ruler_skill);
-        assert_eq!(pa.reign_years[1..], pb.reign_years);
-        assert_eq!(a.state().regions.population, b.state().regions.population);
+        let rulers = |s: &State| -> Vec<_> {
+            let p = s.polities.iter().filter(|p| p.key != 1);
+            p.map(|p| (p.key, p.ruler_skill, p.reign_years)).collect()
+        };
+        assert_eq!(rulers(a.state()), rulers(b.state()));
     }
+}
+
+/// 同時結算的意義：把勢力的排列順序倒過來，歷史完全不變。
+#[test]
+fn polity_order_gives_no_advantage() {
+    let w = world();
+    for seed in 0..20 {
+        let mut reversed = w.start().clone();
+        reversed.polities.reverse();
+        let last = reversed.polities.len() as u32 - 1;
+        for c in &mut reversed.regions.controller {
+            if *c != NO_POLITY {
+                *c = last - *c;
+            }
+        }
+        let mut a = Sim::new(&w, params(), seed);
+        let mut b = Sim::resume(&w, params(), seed, reversed);
+        for _ in 0..300 {
+            a.step();
+            b.step();
+            assert_eq!(owners(a.state()), owners(b.state()));
+            assert_eq!(a.state().regions.population, b.state().regions.population);
+            assert_eq!(by_key(a.state()), by_key(b.state()));
+        }
+    }
+}
+
+/// 人口、財政與領土的每一筆變動都能由當年的紀錄對帳。
+#[test]
+fn records_reconcile_with_state() {
+    let w = world();
+    let region_at = |id| w.sites.binary_search_by_key(&id, |s| s.id).unwrap();
+    for seed in 0..20 {
+        let mut sim = Sim::new(&w, params(), seed);
+        for _ in 0..1000 {
+            let before = sim.state().clone();
+            sim.step();
+            let (after, record) = (sim.state(), sim.record());
+
+            for (i, change) in record.population.iter().enumerate() {
+                let expected = before.regions.population[i] + change.natural + change.war;
+                assert_eq!(after.regions.population[i], expected);
+            }
+
+            let (old, new) = (by_key(&before), by_key(after));
+            let mut living = Vec::new();
+            for change in &record.treasury {
+                let had = old.get(&change.polity).map_or(0, |p| p.treasury);
+                let has = new.get(&change.polity).map_or(0, |p| p.treasury);
+                assert_eq!(had + change.total(), has);
+                living.push(change.polity);
+            }
+            assert!(new.keys().all(|k| living.contains(k)));
+
+            let mut land = owners(&before);
+            for t in &record.transfers {
+                let slot = &mut land[region_at(t.region)];
+                assert_eq!(*slot, t.from);
+                *slot = t.to;
+            }
+            assert_eq!(land, owners(after));
+
+            // 領土變動與事件一致
+            let taken = |e: &&Event| matches!(e, Event::Battle { taken: true, .. });
+            let conquests = record.events.iter().filter(taken).count();
+            let seceded: u32 = record
+                .events
+                .iter()
+                .map(|e| match e {
+                    Event::Rebellion {
+                        regions, factors, ..
+                    } => {
+                        assert!(factors.score() > params().rebellion_threshold);
+                        *regions
+                    }
+                    _ => 0,
+                })
+                .sum();
+            let count = |r| record.transfers.iter().filter(|t| t.reason == r).count();
+            assert_eq!(count(TransferReason::Conquest), conquests);
+            assert_eq!(count(TransferReason::Rebellion), seceded as usize);
+        }
+    }
+}
+
+/// 只重算有變動的勢力，結果必須與全部重算相同。
+#[test]
+fn incremental_distances_match_full_recalculation() {
+    let w = world();
+    let mut sim = Sim::new(&w, params(), 4);
+    for _ in 0..1000 {
+        sim.step();
+        let mut full = sim.state().clone();
+        let everyone = vec![true; full.polities.len()];
+        refresh_distance(&w, &mut full, &everyone);
+        assert_eq!(full.regions.distance, sim.state().regions.distance);
+    }
+}
+
+#[test]
+fn polity_keys_are_never_reused() {
+    let w = world();
+    for seed in 0..50 {
+        let mut sim = Sim::new(&w, params(), seed);
+        for _ in 0..1000 {
+            sim.step();
+        }
+        let s = sim.state();
+        let mut keys: Vec<u32> = s.polities.iter().chain(&s.fallen).map(|p| p.key).collect();
+        let total = keys.len();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), total);
+        // 前身一定查得到，血統不會斷
+        for p in s.polities.iter().chain(&s.fallen) {
+            assert!(p.parent == NO_POLITY || keys.binary_search(&p.parent).is_ok());
+        }
+    }
+}
+
+/// M1 驗收：玩具世界看得到擴張、停滯與分裂。
+#[test]
+fn empires_expand_stall_and_split() {
+    let w = world();
+    let (mut stalled, mut split) = (0, 0);
+    for seed in 0..20 {
+        let mut sim = Sim::new(&w, params(), seed);
+        let mut largest = 0;
+        for _ in 0..1000 {
+            sim.step();
+            let mut held = BTreeMap::new();
+            for k in owners(sim.state()).into_iter().filter(|k| *k != NO_POLITY) {
+                *held.entry(k).or_insert(0) += 1;
+            }
+            largest = largest.max(held.into_values().max().unwrap());
+            split += u32::from(
+                sim.record()
+                    .events
+                    .iter()
+                    .any(|e| matches!(e, Event::Rebellion { regions, .. } if *regions >= 3)),
+            );
+        }
+        assert!(largest >= 20, "種子 {seed} 沒有勢力擴張");
+        stalled += u32::from(largest < 90);
+    }
+    assert!(stalled >= 15, "多數世界的最大勢力應在統一全圖前停下");
+    assert!(split >= 20, "應常見多個地區一起脫離");
 }
 
 #[test]
@@ -176,7 +355,7 @@ fn population_stays_near_capacity() {
         sim.step();
         assert!(sim.state().total_population() < land * 11 / 10);
     }
-    assert!(sim.state().total_population() > land * 7 / 10);
+    assert!(sim.state().total_population() > land / 2);
 }
 
 /// 包含完全不合理的係數：不得崩潰、溢位或產生不合法的狀態。
@@ -194,22 +373,16 @@ fn survives_extreme_params_in_1000_worlds() {
                 _ => bits as i64 >> 40,
             })
         };
-        let p = Params {
-            harvest_persistence: pick(0),
-            harvest_zone_shock: pick(1),
-            harvest_local_shock: pick(2),
-            growth_rate: pick(3),
-            succession_base: pick(4),
-            succession_per_year: pick(5),
-        };
+        let mut index = 0;
+        let p = Params::from_fn(|_| {
+            index += 1;
+            pick(index)
+        });
         let mut sim = Sim::new(&w, p, seed);
         for _ in 0..100 {
             sim.step();
             sim.state().check().unwrap();
         }
-        let p = &sim.state().polities;
-        assert!(p.status.iter().all(|s| *s == Status::Active));
-        assert!(p.ruler_skill.iter().all(|s| *s >= Fx::ZERO && *s < Fx::ONE));
     }
 }
 

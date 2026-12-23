@@ -4,23 +4,29 @@ use std::error::Error;
 use std::fmt::Write as _;
 use std::time::Instant;
 
-use sim_core::{MODEL_VERSION, Params, Sim, World};
+mod survey;
+
+use sim_core::{MODEL_VERSION, Params, Sim, World, step::MAX_YEARS};
 
 const USAGE: &str = "用法：
   sim-cli hashes [選項]   輸出每年結束時的狀態雜湊
   sim-cli bench [選項]    量測單一世界耗時
+  sim-cli history [選項]  印出一個世界的重大事件
+  sim-cli survey [選項]   從 --seed 起跑 --worlds 個世界，統計整體特徵
 
 選項：
   --world <檔案>    預設 data/toy/world.bin
   --params <檔案>   預設 data/params.bin
   --seed <整數>     預設 1
-  --years <整數>    預設 1000";
+  --years <整數>    預設 1000，上限 2048
+  --worlds <整數>   預設 200，只用於 survey";
 
 struct Options {
     world: String,
     params: String,
     seed: u64,
     years: u32,
+    worlds: u32,
 }
 
 fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, Box<dyn Error>> {
@@ -29,6 +35,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, Box<dyn Erro
         params: "data/params.bin".into(),
         seed: 1,
         years: 1000,
+        worlds: 200,
     };
     while let Some(flag) = args.next() {
         let value = args.next().ok_or_else(|| format!("{flag} 缺少數值"))?;
@@ -37,8 +44,12 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, Box<dyn Erro
             "--params" => o.params = value,
             "--seed" => o.seed = value.parse()?,
             "--years" => o.years = value.parse()?,
+            "--worlds" => o.worlds = value.parse()?,
             _ => return Err(format!("不認識的選項 {flag}\n{USAGE}").into()),
         }
+    }
+    if o.years == 0 || o.years > MAX_YEARS || o.worlds == 0 {
+        return Err(format!("年數須介於 1 與 {MAX_YEARS}，世界數須大於 0").into());
     }
     Ok(o)
 }
@@ -91,6 +102,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let run = match command.as_deref() {
         Some("hashes") => hashes,
         Some("bench") => bench,
+        Some("history") => survey::history,
+        Some("survey") => survey::survey,
         _ => {
             eprintln!("{USAGE}");
             std::process::exit(2);

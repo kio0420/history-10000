@@ -9,6 +9,14 @@ pub enum Subsystem {
     ZoneHarvest = 1,
     RegionHarvest = 2,
     Succession = 3,
+    /// 進攻方的 key：0 是否考慮出兵、1 目標、2 戰果。
+    War = 4,
+    /// 地區 id：數個勢力同時攻下一地時由誰取得。
+    Contest = 5,
+    /// 地區 id：0 發難、1 響應。
+    Rebellion = 6,
+    /// 新勢力的 key：各項起始條件。
+    Founding = 7,
 }
 
 fn philox4x32(mut c: [u32; 4], mut k: [u32; 2]) -> [u32; 4] {
