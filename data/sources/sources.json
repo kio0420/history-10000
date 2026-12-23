@@ -98,6 +98,24 @@
       ]
     },
     {
+      "id": "climate-mean",
+      "title": "Beyer 2020 古氣候（年均溫、降水，每千年一格）",
+      "version": "pastclim v1.2.2",
+      "licence": "CC-BY-4.0",
+      "redistribute": true,
+      "doi": "10.5281/zenodo.7388091",
+      "homepage": "https://doi.org/10.5281/zenodo.7388091",
+      "attribution": "Beyer, R. M., Krapp, M., Manica, A. (2020). High-resolution terrestrial climate, bioclimate and vegetation for the last 120,000 years. Scientific Data 7, 236. 資料檔：https://doi.org/10.5281/zenodo.7388091",
+      "files": [
+        {
+          "file": "Beyer2020_annual_vars_v1.2.2.nc",
+          "url": "https://zenodo.org/api/records/7388091/files/Beyer2020_annual_vars_v1.2.2.nc/content",
+          "bytes": 323470733,
+          "sha256": "7d7177a680198c156b0e1ae89ffc11322edeb317bec4914ee0330d15dc28fcaf"
+        }
+      ]
+    },
+    {
       "id": "climate-europe",
       "title": "中歐 2500 年夏季降水與氣溫（樹輪）",
       "version": "2011",

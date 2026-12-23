@@ -4,7 +4,7 @@
 
 ```bash
 python3 pipeline/fetch_sources.py --list   # 列出來源
-python3 pipeline/fetch_sources.py          # 下載到 data/raw/（約 1.9GB）並核對雜湊
+python3 pipeline/fetch_sources.py          # 下載到 data/raw/（約 2.2GB）並核對雜湊
 ```
 
 ## 結論
@@ -15,6 +15,7 @@ python3 pipeline/fetch_sources.py          # 下載到 data/raw/（約 1.9GB）�
 | 地形 | ETOPO 2022 | CC0 1.0 | 60 角秒 | 可 |
 | 海岸、湖泊、河川 | Natural Earth | 公有領域 | 1:10m、1:50m | 可 |
 | 起始政權 | Cliopatria v0.2.2 | CC BY 4.0 | 向量，逐段年份 | 可，須註明出處與修改 |
+| 平均氣候（T07 補上） | Beyer 2020 | CC BY 4.0 | 0.5 度，每千年一格 | 可，須註明出處與修改 |
 | 氣候波動幅度 | 中歐、青藏高原東北部樹輪降水 | **未寫明** | 單點，逐年 | 只放統計量 |
 
 ## 還沒解決的問題
@@ -60,6 +61,13 @@ python3 pipeline/fetch_sources.py          # 下載到 data/raw/（約 1.9GB）�
 ### 不採用 Kioo 的古典世界地圖
 
 Kioo 的 `polities.json` 混合 [historical-basemaps](https://github.com/aourednik/historical-basemaps)（GPL-3.0）、Cliopatria 與手繪區塊，Kioo 的文件也寫明該檔依 GPL-3.0 散布。複製過來會讓這份資料受 GPL-3.0 約束，而且無法逐筆分清來源。直接用上游的 Cliopatria 即可。
+
+### Beyer 2020
+
+- T02 漏了這一項：要區分草原、沙漠與農地，需要平均氣溫與降水。
+- 下載：pastclim 作者的 Zenodo 檔 [10.5281/zenodo.7388091](https://doi.org/10.5281/zenodo.7388091)，CC BY 4.0，323MB。
+- 實檔：0.5 度，每千年一格。取前 1050 年與前 50 年兩格的平均。海岸附近缺值的格子用最近的有值格子補。
+- 這是氣候模式模擬的結果，不是觀測。
 
 ### 古氣候
 

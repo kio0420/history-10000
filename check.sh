@@ -45,8 +45,10 @@ web() {
 
 python3 pipeline/make_toy_world.py
 python3 pipeline/bake.py
+python3 pipeline/make_trial_world.py out/trial.bin
 
 spawn 核心規則 python3 pipeline/check_core.py
+spawn 地區資料 python3 pipeline/check_regions.py
 spawn 格式 cargo fmt --check
 spawn 原生建置 cargo build --locked --release -p sim-cli
 spawn WASM建置 cargo build --locked --release -p sim-wasm --target wasm32-unknown-unknown
@@ -58,5 +60,6 @@ fi
 
 spawn Rust檢查與測試 rust_checks
 spawn 原生與WASM比對 node pipeline/compare_wasm.mjs
+spawn 真實地圖原生與WASM比對 node pipeline/compare_wasm.mjs --world out/trial.bin 1 2
 spawn 前端 web
 finish
